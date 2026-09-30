@@ -147,17 +147,20 @@ function AuthPageInner() {
     setLoading(true);
     setErrors({});
     try {
+      console.log('Attempting login with:', signinForm.email);
       await login(signinForm.email, signinForm.password);
+      console.log('Login successful, redirecting to:', redirectTo);
       toast.success('Welcome back!');
-      router.replace(redirectTo);
+      // Use push instead of replace, and await the navigation
+      await router.push(redirectTo);
     } catch (err: any) {
+      console.error('Login error:', err);
       const msg: string = err?.message || 'Login failed';
       if (msg.toLowerCase().includes('pending') || msg.includes('403')) {
         setErrors({ form: 'Your account is pending admin approval. Please wait.' });
       } else {
         setErrors({ form: msg });
       }
-    } finally {
       setLoading(false);
     }
   };
@@ -179,17 +182,19 @@ function AuthPageInner() {
     setLoading(true);
     setErrors({});
     try {
+      console.log('Attempting signup with:', signupForm.email, signupForm.username);
       await signup(
         signupForm.email,
         signupForm.username,
         signupForm.password,
         signupForm.fullName || undefined,
       );
+      console.log('Signup successful');
       setPendingEmail(signupForm.email);
       toast.success('Account created — awaiting admin approval.');
     } catch (err: any) {
+      console.error('Signup error:', err);
       setErrors({ form: err?.message || 'Signup failed' });
-    } finally {
       setLoading(false);
     }
   };

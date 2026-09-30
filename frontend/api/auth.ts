@@ -22,19 +22,27 @@ export interface AuthResponse {
 }
 
 async function apiCall<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: { 'Content-Type': 'application/json', ...options.headers },
-  });
-  if (!res.ok) {
-    let detail = `Request failed (${res.status})`;
-    try {
-      const body = await res.json();
-      detail = body.detail || detail;
-    } catch {}
-    throw new Error(detail);
+  try {
+    console.log(`API Call: ${options.method || 'GET'} ${path}`);
+    const res = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', ...options.headers },
+    });
+    console.log(`API Response: ${res.status} for ${path}`);
+    
+    if (!res.ok) {
+      let detail = `Request failed (${res.status})`;
+      try {
+        const body = await res.json();
+        detail = body.detail || detail;
+      } catch {}
+      throw new Error(detail);
+    }
+    return res.json();
+  } catch (error) {
+    console.error(`API Error for ${path}:`, error);
+    throw error;
   }
-  return res.json();
 }
 
 function authHeader(): Record<string, string> {
