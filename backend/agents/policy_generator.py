@@ -10,6 +10,7 @@ import time
 import random
 from datetime import datetime, timedelta
 from typing import List, Optional, Dict, Any
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from crewai import Agent, Task, Crew, Process
 
@@ -141,55 +142,32 @@ Return ONLY a valid JSON object with this exact structure (no markdown, no pream
   "version": "1.0",
   "effective_date": "{today.strftime('%Y-%m-%d')}",
   "review_date": "{review_date}",
-  "applicable_to": "All employees, contractors, consultants, and third-party vendors of {org_name} who access, process, or handle organizational data and systems.",
+  "applicable_to": "All employees, contractors, consultants, and third-party vendors of {org_name}.",
   "owner": "Chief Information Security Officer",
   "classification": "Internal — Confidential",
   "sections": [
     {{
       "title": "1. Purpose and Scope",
-      "content": "Write 3-5 full paragraphs explaining: (a) why this policy exists and what business risk it addresses for {org_name}, (b) the exact scope — which systems, data types, processes, and personnel are covered, (c) how this policy directly supports {framework} compliance obligations, (d) what regulatory or legal obligations drive this policy, (e) how this policy interacts with other policies in the compliance framework. Be specific to {org_name} as a {org_description}.",
-      "references": ["{framework} relevant articles here"]
+      "content": "Write 3-5 full paragraphs: why this policy exists and what risk it addresses for {org_name}; exact scope of systems, data, and personnel; how it supports {framework} compliance; what regulatory obligations drive it.",
+      "references": ["{framework} relevant articles"]
     }},
     {{
       "title": "2. Policy Statement",
-      "content": "Write 2-3 paragraphs stating {org_name}'s formal commitment to this policy area. Include: executive-level commitment statement, statement of organizational values regarding this area, commitment to resource allocation, and the consequences of non-compliance at a high level. Make it sound authoritative and organization-specific.",
+      "content": "Write 2-3 paragraphs with {org_name}'s formal executive commitment, organizational values, resource commitment, and consequences of non-compliance.",
       "references": []
     }},
     {{
       "title": "3. Definitions",
-      "content": "Define at least 8 key terms used in this policy. Format each as: Term: definition. Include terms specific to {framework}, to {policy_meta['title']}, and to the context of {org_description}. Each definition should be 2-3 sentences and technically precise.",
+      "content": "Define at least 8 key terms (2-3 sentences each) specific to {framework} and {policy_meta['title']} in context of {org_description}. Format: Term: definition.",
       "references": []
     }},
-    {{
-      "title": "4. Policy Requirements",
-      "content": "List at least 10 specific, numbered, actionable requirements that {org_name} must implement. Each requirement should: be a complete sentence, reference a specific {framework} control or article, state what must be done, by whom, and how often. Cover technical, administrative, and physical safeguard requirements. Include specific timeframes, thresholds, and measurable criteria.",
-      "references": ["{framework} control references"]
-    }},
-    {{
-      "title": "5. Roles and Responsibilities",
-      "content": "Define responsibilities for at least 5 specific roles: (1) Chief Information Security Officer, (2) Data Protection Officer or Privacy Officer, (3) IT/Security Team, (4) Department Managers/Data Owners, (5) All Employees and Contractors. For each role write 3-4 specific duties with actionable verbs. Include accountability chains and escalation responsibilities.",
-      "references": []
-    }},
-    {{
-      "title": "6. Compliance Monitoring and Enforcement",
-      "content": "Write 3-4 paragraphs covering: (a) specific monitoring mechanisms and tools used to measure compliance, (b) audit schedule and methodology — internal and external, (c) metrics and KPIs that will be tracked, (d) consequence framework — disciplinary actions for non-compliance ranging from training to termination, (e) how violations are reported, investigated, and remediated, (f) how compliance status is reported to leadership.",
-      "references": ["{framework} audit requirements"]
-    }},
-    {{
-      "title": "7. Exception Management",
-      "content": "Write 2-3 paragraphs covering: (a) circumstances under which exceptions may be requested, (b) the formal exception request process — who submits, who reviews, who approves, (c) required documentation for exception requests, (d) maximum duration of exceptions and renewal process, (e) compensating controls that must be in place during exceptions, (f) how exceptions are tracked and reported.",
-      "references": []
-    }},
-    {{
-      "title": "8. Policy Review and Maintenance",
-      "content": "Write 2-3 paragraphs covering: (a) annual review cycle and triggers for out-of-cycle review (regulatory changes, incidents, organizational changes), (b) who is responsible for initiating, conducting, and approving reviews, (c) version control and change management process, (d) communication and training requirements when policy is updated, (e) how this policy aligns with and is kept consistent with related policies and {framework} updates.",
-      "references": []
-    }},
-    {{
-      "title": "9. Related Documents and References",
-      "content": "List related internal policies, procedures, standards, and guidelines that complement this policy. Include relevant {framework} documentation, regulatory guidance, and industry standards (e.g., ISO 27001, NIST). Describe how this policy fits into the broader governance, risk, and compliance framework of {org_name}.",
-      "references": ["{framework} official documentation"]
-    }}
+    ... (continue sections 4 through 9 following the same pattern:
+         4. Policy Requirements — 10+ numbered, actionable, {framework}-referenced requirements
+         5. Roles and Responsibilities — 5 roles with 3-4 duties each
+         6. Compliance Monitoring and Enforcement — audit schedule, KPIs, consequence framework
+         7. Exception Management — request process, approval chain, compensating controls
+         8. Policy Review and Maintenance — annual cycle, version control, change communication
+         9. Related Documents and References — internal policies, {framework} docs, standards)
   ]
 }}
 """,
@@ -274,30 +252,120 @@ def _parse_policy(raw: str, framework: str, policy_type: str) -> Optional[Genera
         return None
 
     try:
-        sections = [
-            PolicySection(
-                title=s.get("title", ""),
-                content=s.get("content", ""),
-                references=s.get("references", []),
-            )
-            for s in data.get("sections", [])
-        ]
+        raw_sections = data.get("sections", [])
+        sections = []
+        if isinstance(raw_sections, list):
+            for s in raw_sections:
+                if isinstance(s, dict):
+                    sections.append(PolicySection(
+                        title=str(s.get("title", "Section")),
+                        content=str(s.get("content", "")),
+                        references=s.get("references", []) if isinstance(s.get("references"), list) else [],
+                    ))
+                elif isinstance(s, str):
+                    parts = s.split(":", 1)
+                    title = parts[0].strip() if len(parts) > 1 else "Section"
+                    content = parts[1].strip() if len(parts) > 1 else s
+                    sections.append(PolicySection(title=title, content=content, references=[]))
+        elif isinstance(raw_sections, dict):
+            for k, v in raw_sections.items():
+                sections.append(PolicySection(title=str(k), content=str(v), references=[]))
+
         return GeneratedPolicy(
-            policy_id=data.get("policy_id", f"POL-{framework}-{policy_type.upper()[:4]}-001"),
+            policy_id=str(data.get("policy_id", f"POL-{framework}-{policy_type.upper()[:4]}-001")),
             framework=framework,
             policy_type=policy_type,
-            title=data.get("title", POLICY_TYPES.get(policy_type, {}).get("title", "")),
-            version=data.get("version", "1.0"),
-            effective_date=data.get("effective_date", datetime.now().strftime("%Y-%m-%d")),
-            review_date=data.get("review_date", ""),
+            title=str(data.get("title", POLICY_TYPES.get(policy_type, {}).get("title", ""))),
+            version=str(data.get("version", "1.0")),
+            effective_date=str(data.get("effective_date", datetime.now().strftime("%Y-%m-%d"))),
+            review_date=str(data.get("review_date", "")),
             sections=sections,
-            applicable_to=data.get("applicable_to", "All employees"),
-            owner=data.get("owner", "CISO / DPO"),
-            classification=data.get("classification", "Internal"),
+            applicable_to=str(data.get("applicable_to", "All employees")),
+            owner=str(data.get("owner", "CISO / DPO")),
+            classification=str(data.get("classification", "Internal")),
         )
     except Exception as e:
         logger.error(f"Policy build error: {e}")
         return None
+
+
+def _generate_single_policy(
+    policy_type: str,
+    org_description: str,
+    org_name: str,
+    framework: str,
+    org_context: Optional[Dict[str, Any]] = None,
+    max_retries: int = 3,
+    stagger_index: int = 0,
+) -> GeneratedPolicy:
+    """Generate a single compliance policy with retries and staggered start."""
+    policy_meta = POLICY_TYPES.get(policy_type, {"title": policy_type.replace("_", " ").title()})
+    logger.info(f"Generating {framework} {policy_type} policy for {org_name}...")
+
+    # Stagger concurrent starts to avoid simultaneous rate-limit hits on shared API key
+    if stagger_index > 0:
+        stagger_delay = stagger_index * 3.0 + random.uniform(0, 1.5)
+        logger.info(f"Staggering {policy_type} start by {stagger_delay:.1f}s (index {stagger_index})")
+        time.sleep(stagger_delay)
+
+    for attempt in range(max_retries):
+        try:
+            agent = _build_policy_agent(framework)
+            task = _build_policy_task(
+                agent, org_description, org_name, framework,
+                policy_type, policy_meta, org_context
+            )
+            crew = Crew(
+                agents=[agent],
+                tasks=[task],
+                process=Process.sequential,
+                verbose=False,
+                tracing=False,
+            )
+            result = crew.kickoff()
+            raw_output = str(result)
+            logger.info(f"Raw LLM output length for {policy_type}: {len(raw_output)} chars")
+
+            if len(raw_output) < 500:
+                # Log snippet to diagnose rate-limit or error messages from model
+                logger.warning(f"Short output for {policy_type} (first 300 chars): {raw_output[:300]!r}")
+                # Detect rate-limit: back off longer on first two attempts
+                is_rate_limited = any(kw in raw_output.lower() for kw in [
+                    "rate limit", "rate_limit", "429", "quota", "too many requests",
+                    "capacity", "overloaded", "try again"
+                ])
+                backoff = (10 + attempt * 15) if is_rate_limited else (2 ** attempt + random.uniform(0.5, 1.5))
+                raise ValueError(
+                    f"LLM output too short ({len(raw_output)} chars) — "
+                    f"{'rate-limited' if is_rate_limited else 'truncated/error'}, "
+                    f"backing off {backoff:.1f}s"
+                )
+
+            policy = _parse_policy(raw_output, framework, policy_type)
+
+            if policy:
+                total_content = sum(len(s.content) for s in policy.sections)
+                if total_content < 1500:
+                    raise ValueError(
+                        f"Policy content too thin ({total_content} chars total across sections) "
+                        f"— model likely returned placeholder content"
+                    )
+                logger.info(f"✓ Generated {policy_type} policy ({total_content} chars of content)")
+                return policy
+            else:
+                raise ValueError("Failed to parse policy JSON")
+
+        except Exception as e:
+            logger.warning(f"Policy {policy_type} attempt {attempt + 1} failed: {e}")
+            if attempt < max_retries - 1:
+                # Use longer backoff for rate-limit errors
+                is_rate_limited = "rate-limited" in str(e)
+                backoff = (10 + attempt * 15) if is_rate_limited else (2 ** attempt + random.uniform(0.5, 1.5))
+                logger.info(f"Waiting {backoff:.1f}s before retry {attempt + 2}...")
+                time.sleep(backoff)
+
+    logger.warning(f"Using substantive fallback policy template for {policy_type}")
+    return _create_placeholder_policy(framework, policy_type, org_name, policy_meta)
 
 
 def generate_policies(
@@ -309,7 +377,7 @@ def generate_policies(
     max_retries: int = 3,
 ) -> PolicyGenerationResponse:
     """
-    Generate compliance policies for an organization.
+    Generate compliance policies for an organization in parallel.
 
     Args:
         org_description: Brief org description
@@ -330,61 +398,35 @@ def generate_policies(
     if not valid_types:
         valid_types = ["data_protection", "incident_response", "access_control"]
 
-    generated_policies = []
+    logger.info(f"🚀 Generating {len(valid_types)} {framework} policies in parallel for {org_name}...")
 
-    for policy_type in valid_types:
-        policy_meta = POLICY_TYPES[policy_type]
-        logger.info(f"Generating {framework} {policy_type} policy for {org_name}...")
-        success = False
-
-        for attempt in range(max_retries):
+    results_map: Dict[str, GeneratedPolicy] = {}
+    with ThreadPoolExecutor(max_workers=min(len(valid_types), 4)) as pool:
+        future_to_type = {
+            pool.submit(
+                _generate_single_policy,
+                pt,
+                org_description,
+                org_name,
+                framework,
+                org_context,
+                max_retries,
+                idx,                   # stagger_index: 0=immediate, 1=+3s, 2=+6s
+            ): pt
+            for idx, pt in enumerate(valid_types)
+        }
+        for future in as_completed(future_to_type):
+            pt = future_to_type[future]
             try:
-                # Fresh LLM + fresh agent on every attempt to rotate key/model
-                agent = _build_policy_agent(framework)
-                task = _build_policy_task(
-                    agent, org_description, org_name, framework,
-                    policy_type, policy_meta, org_context
-                )
-                crew = Crew(
-                    agents=[agent],
-                    tasks=[task],
-                    process=Process.sequential,
-                    verbose=False,
-                    tracing=False,
-                )
-                result = crew.kickoff()
-                raw_output = str(result)
-                logger.info(f"Raw LLM output length for {policy_type}: {len(raw_output)} chars")
-                if len(raw_output) < 500:
-                    raise ValueError(f"LLM output too short ({len(raw_output)} chars) — likely rate-limited or truncated")
-                policy = _parse_policy(raw_output, framework, policy_type)
-
-                if policy:
-                    # Quality gate: reject if sections are mostly empty
-                    total_content = sum(len(s.content) for s in policy.sections)
-                    if total_content < 1500:
-                        raise ValueError(
-                            f"Policy content too thin ({total_content} chars total across sections) "
-                            f"— model likely returned placeholder content"
-                        )
-                    generated_policies.append(policy)
-                    logger.info(f"✓ Generated {policy_type} policy ({total_content} chars of content)")
-                    success = True
-                    break
-                else:
-                    raise ValueError("Failed to parse policy JSON")
-
+                results_map[pt] = future.result()
             except Exception as e:
-                logger.warning(f"Policy {policy_type} attempt {attempt + 1} failed: {e}")
-                if attempt < max_retries - 1:
-                    time.sleep(2 ** attempt + random.uniform(0, 1))
+                logger.error(f"Unexpected error generating {pt}: {e}")
+                results_map[pt] = _create_placeholder_policy(
+                    framework, pt, org_name, POLICY_TYPES[pt]
+                )
 
-        if not success:
-            generated_policies.append(_create_placeholder_policy(
-                framework, policy_type, org_name, policy_meta
-            ))
-
-        time.sleep(random.uniform(1, 2))
+    # Preserve requested order
+    generated_policies = [results_map[pt] for pt in valid_types if pt in results_map]
 
     fw_meta = FRAMEWORKS[framework]
     summary = (

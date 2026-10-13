@@ -19,7 +19,7 @@ crewai
 crewai-tools
 crewai[litellm]
 openai>=2.20.0
-groq
+mistralai
 
 # ─── Document export ──────────────────────────────────────────────────────────
 python-docx

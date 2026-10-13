@@ -2,7 +2,7 @@ import axios from 'axios';
 
 const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL,
-  timeout: 120_000, // AI generation can take 1-2 min
+  timeout: Number(process.env.NEXT_PUBLIC_API_TIMEOUT) || 300_000, // AI generation can take 1-3 min
   headers: { 'Content-Type': 'application/json' },
 });
 

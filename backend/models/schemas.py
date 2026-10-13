@@ -219,12 +219,15 @@ class PersonalizationChatResponse(BaseModel):
 
 class SystemStatus(BaseModel):
     status: str
-    groq_keys: int
-    groq_models: List[str]
-    groq_total_slots: int
+    mistral_keys: int = 0
+    mistral_models: List[str] = []
+    mistral_total_slots: int = 0
+    groq_keys: int = 0
+    groq_models: List[str] = []
+    groq_total_slots: int = 0
     tavily_available: bool
     supported_frameworks: List[str]
-    version: str = "1.0.0"
+    version: str = "2.0.0"
 
 
 # ─── Master Policy Consolidation ──────────────────────────────────────────────

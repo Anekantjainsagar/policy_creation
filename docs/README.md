@@ -24,7 +24,7 @@ An AI-powered Governance, Risk & Compliance (GRC) platform that automatically ge
 - [FastAPI](https://fastapi.tiangolo.com/) — REST API
 - [SQLAlchemy](https://www.sqlalchemy.org/) — ORM with SQLite
 - [CrewAI](https://crewai.com/) — Multi-agent AI orchestration
-- [Groq](https://groq.com/) — LLM inference (Llama 3.3 70B / Llama 3.1 8B)
+- [Mistral AI](https://mistral.ai/) — LLM inference (Mistral Small / Large / Nemo)
 - [Tavily](https://tavily.com/) — Web search for org profiling
 - [python-docx](https://python-docx.readthedocs.io/) — Document export
 - PyJWT + bcrypt — Authentication & security
@@ -69,7 +69,7 @@ An AI-powered Governance, Risk & Compliance (GRC) platform that automatically ge
 
 - Python 3.10+
 - Node.js 18+
-- A [Groq API key](https://console.groq.com/) (free tier available)
+- A [Mistral API key](https://console.mistral.ai/)
 - A [Tavily API key](https://tavily.com/) (free tier available)
 
 ---
@@ -92,7 +92,8 @@ Create a `.env` file in the `backend/` directory:
 
 ```env
 # LLM
-GROQ_API_KEY_1=your_groq_api_key
+MISTRAL_API_KEY=your_mistral_api_key
+MISTRAL_MODEL=mistral-small-latest
 
 # Web search (for org profiling)
 TAVILY_API_KEY=your_tavily_api_key
@@ -192,9 +193,8 @@ Full interactive docs: `http://10.4.32.170:8001/docs`
 
 ### Backend (`backend/.env`)
 
-| Variable                      | Description                              |
-|-------------------------------|------------------------------------------|
-| `GROQ_API_KEY_1` ... `_6`     | Groq API keys (supports multiple for rotation) |
+| `MISTRAL_API_KEY`             | Mistral API key                          |
+| `MISTRAL_MODEL`               | Mistral model name (e.g. `mistral-small-latest`) |
 | `TAVILY_API_KEY`              | Tavily search API key                    |
 | `SECRET_KEY`                  | JWT signing secret                       |
 | `JWT_ALGORITHM`               | JWT algorithm (default: HS256)           |

@@ -775,8 +775,8 @@ with st.sidebar:
         r = requests.get(f"{API_BASE}/status", timeout=3)
         if r.status_code == 200:
             s = r.json()
-            st.success("Backend online")
-            st.caption(f"Groq slots: {s.get('groq_total_slots','?')}")
+            slots = s.get('mistral_total_slots', '?')
+            st.caption(f"Mistral slots: {slots}")
             st.caption(f"Tavily: {'✅' if s.get('tavily_available') else '❌'}")
         else:
             st.error("Backend error")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """
 Continuous API Monitor
-Tracks API status over time and generates usage history.
+Tracks API status over time and generates usage history for Mistral, OpenAI, and Tavily.
 Run periodically (e.g., every hour) via cron or task scheduler.
 """
 
@@ -12,6 +12,13 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from dotenv import load_dotenv
 import httpx
+
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
 
 # Load .env
 load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
@@ -26,8 +33,8 @@ SUMMARY_FILE = HISTORY_DIR / "api_status_summary.json"
 
 # ─── Helper Functions ────────────────────────────────────────────────────
 
-def check_groq_key(api_key: str, key_name: str) -> dict:
-    """Check single Groq key status"""
+def check_mistral_key(api_key: str, key_name: str) -> dict:
+    """Check single Mistral key status"""
     try:
         with httpx.Client(timeout=5) as client:
             headers = {
@@ -35,7 +42,7 @@ def check_groq_key(api_key: str, key_name: str) -> dict:
                 "Content-Type": "application/json"
             }
             response = client.get(
-                "https://api.groq.com/openai/v1/models",
+                "https://api.mistral.ai/v1/models",
                 headers=headers
             )
             
@@ -52,7 +59,7 @@ def check_groq_key(api_key: str, key_name: str) -> dict:
                     "key": key_name,
                     "status": "error",
                     "http_code": response.status_code,
-                    "error": error_data.get("error", {}).get("message", "Unknown error"),
+                    "error": error_data.get("message", "Unknown error"),
                     "timestamp": datetime.now().isoformat()
                 }
     except Exception as e:
@@ -160,40 +167,36 @@ def check_tavily_key() -> dict:
 def record_check() -> dict:
     """Perform API status check and record results"""
     
-    # Check Groq keys
-    groq_keys = []
-    primary_key = os.getenv("GROQ_API_KEY", "")
+    mistral_keys = []
+    primary_key = os.getenv("MISTRAL_API_KEY", "").strip()
     if primary_key:
-        groq_keys.append(("GROQ_API_KEY (Primary)", primary_key))
+        mistral_keys.append(("MISTRAL_API_KEY (Primary)", primary_key))
     
     for i in range(1, 10):
-        key = os.getenv(f"GROQ_API_KEY_{i}", "")
+        key = os.getenv(f"MISTRAL_API_KEY_{i}", "").strip()
         if key:
-            groq_keys.append((f"GROQ_API_KEY_{i}", key))
+            mistral_keys.append((f"MISTRAL_API_KEY_{i}", key))
     
-    groq_results = [check_groq_key(key, name) for name, key in groq_keys]
+    mistral_results = [check_mistral_key(key, name) for name, key in mistral_keys]
     
-    # Check other providers
     openai_result = check_openai_key()
     tavily_result = check_tavily_key()
     
-    # Compile results
     record = {
         "timestamp": datetime.now().isoformat(),
-        "groq": {
-            "keys_checked": len(groq_keys),
-            "results": groq_results,
-            "active": sum(1 for r in groq_results if r.get("status") == "active"),
-            "errors": sum(1 for r in groq_results if r.get("status") in ["error", "connection_error"])
+        "mistral": {
+            "keys_checked": len(mistral_keys),
+            "results": mistral_results,
+            "active": sum(1 for r in mistral_results if r.get("status") == "active"),
+            "errors": sum(1 for r in mistral_results if r.get("status") in ["error", "connection_error"])
         },
         "openai": openai_result,
         "tavily": tavily_result,
     }
     
-    # Determine overall health
-    if record["groq"]["active"] > 0 or openai_result.get("status") == "active":
+    if record["mistral"]["active"] > 0 or openai_result.get("status") == "active":
         record["overall_health"] = "operational"
-    elif record["groq"]["active"] == 0 and openai_result.get("status") != "active":
+    elif record["mistral"]["active"] == 0 and openai_result.get("status") != "active":
         record["overall_health"] = "degraded"
     else:
         record["overall_health"] = "critical"
@@ -220,27 +223,22 @@ def generate_summary() -> dict:
     if not records:
         return {"status": "no_records"}
     
-    # Calculate statistics
     now = datetime.now()
     last_24h = [r for r in records if 
                 datetime.fromisoformat(r["timestamp"]) > now - timedelta(hours=24)]
     last_7d = [r for r in records if 
                datetime.fromisoformat(r["timestamp"]) > now - timedelta(days=7)]
     
-    # Groq health
-    groq_active_24h = sum(1 for r in last_24h if r["groq"]["active"] > 0)
-    groq_active_7d = sum(1 for r in last_7d if r["groq"]["active"] > 0)
+    mistral_active_24h = sum(1 for r in last_24h if r.get("mistral", {}).get("active", 0) > 0)
+    mistral_active_7d = sum(1 for r in last_7d if r.get("mistral", {}).get("active", 0) > 0)
     
-    # OpenAI health
-    openai_active_24h = sum(1 for r in last_24h if r["openai"].get("status") == "active")
-    openai_active_7d = sum(1 for r in last_7d if r["openai"].get("status") == "active")
+    openai_active_24h = sum(1 for r in last_24h if r.get("openai", {}).get("status") == "active")
+    openai_active_7d = sum(1 for r in last_7d if r.get("openai", {}).get("status") == "active")
     
-    # Tavily health
-    tavily_active_24h = sum(1 for r in last_24h if r["tavily"].get("status") == "active")
-    tavily_active_7d = sum(1 for r in last_7d if r["tavily"].get("status") == "active")
+    tavily_active_24h = sum(1 for r in last_24h if r.get("tavily", {}).get("status") == "active")
+    tavily_active_7d = sum(1 for r in last_7d if r.get("tavily", {}).get("status") == "active")
     
-    # Overall health trend
-    overall_health_24h = [r["overall_health"] for r in last_24h]
+    overall_health_24h = [r.get("overall_health", "unknown") for r in last_24h]
     operational_count = overall_health_24h.count("operational")
     degraded_count = overall_health_24h.count("degraded")
     critical_count = overall_health_24h.count("critical")
@@ -250,9 +248,9 @@ def generate_summary() -> dict:
         "total_records": len(records),
         "records_24h": len(last_24h),
         "records_7d": len(last_7d),
-        "groq": {
-            "uptime_24h": f"{(groq_active_24h / len(last_24h) * 100):.1f}%" if last_24h else "N/A",
-            "uptime_7d": f"{(groq_active_7d / len(last_7d) * 100):.1f}%" if last_7d else "N/A",
+        "mistral": {
+            "uptime_24h": f"{(mistral_active_24h / len(last_24h) * 100):.1f}%" if last_24h else "N/A",
+            "uptime_7d": f"{(mistral_active_7d / len(last_7d) * 100):.1f}%" if last_7d else "N/A",
         },
         "openai": {
             "uptime_24h": f"{(openai_active_24h / len(last_24h) * 100):.1f}%" if last_24h else "N/A",
@@ -277,31 +275,19 @@ def main():
     print(f"API Continuous Monitor - {datetime.now().isoformat()}")
     print(f"Recording to: {HISTORY_FILE}")
     
-    # Perform check
     record = record_check()
-    
-    # Append to history
     append_to_history(record)
     print(f"✓ Status recorded")
     
-    # Generate summary
     summary = generate_summary()
     with open(SUMMARY_FILE, "w") as f:
         json.dump(summary, f, indent=2)
     print(f"✓ Summary generated")
     
-    # Print current status
     print(f"\nCurrent Status: {record['overall_health'].upper()}")
-    print(f"Groq Keys Active: {record['groq']['active']}/{record['groq']['keys_checked']}")
+    print(f"Mistral Keys Active: {record['mistral']['active']}/{record['mistral']['keys_checked']}")
     print(f"OpenAI: {record['openai'].get('status', 'unknown')}")
     print(f"Tavily: {record['tavily'].get('status', 'unknown')}")
-    
-    # Print 24h trend
-    if summary.get("records_24h", 0) > 1:
-        print(f"\n24-Hour Trend:")
-        print(f"  Operational: {summary['overall_health_trend_24h']['operational']} checks")
-        print(f"  Degraded: {summary['overall_health_trend_24h']['degraded']} checks")
-        print(f"  Critical: {summary['overall_health_trend_24h']['critical']} checks")
 
 if __name__ == "__main__":
     try:

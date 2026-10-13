@@ -1,57 +1,17 @@
 {
-  "timestamp": "2026-07-01T13:05:30.344648",
+  "timestamp": "2026-09-30T14:26:43.173718",
   "results": {
-    "groq": {
-      "keys_checked": 5,
+    "mistral": {
+      "keys_checked": 1,
       "results": [
         {
-          "key": "GROQ_API_KEY_1",
+          "key": "MISTRAL_API_KEY (Primary)",
           "status": "active",
+          "model": "mistral-small-latest",
           "basic_auth": "ok",
-          "heavy_request": "ok",
-          "sequential_requests": "ok",
-          "rate_limit_limit": null,
-          "rate_limit_remaining": "999",
-          "rate_limit_reset": "1m26.4s",
-          "models_available": 17
-        },
-        {
-          "key": "GROQ_API_KEY_2",
-          "status": "active",
-          "basic_auth": "ok",
-          "heavy_request": "ok",
-          "sequential_requests": "ok",
-          "rate_limit_limit": null,
-          "rate_limit_remaining": "999",
-          "rate_limit_reset": "1m26.4s",
-          "models_available": 17
-        },
-        {
-          "key": "GROQ_API_KEY_3",
-          "status": "invalid_key",
-          "error": "Invalid API Key"
-        },
-        {
-          "key": "GROQ_API_KEY_4",
-          "status": "active",
-          "basic_auth": "ok",
-          "heavy_request": "ok",
-          "sequential_requests": "ok",
-          "rate_limit_limit": null,
-          "rate_limit_remaining": "999",
-          "rate_limit_reset": "1m26.4s",
-          "models_available": 17
-        },
-        {
-          "key": "GROQ_API_KEY_5",
-          "status": "active",
-          "basic_auth": "ok",
-          "heavy_request": "ok",
-          "sequential_requests": "ok",
-          "rate_limit_limit": null,
-          "rate_limit_remaining": "999",
-          "rate_limit_reset": "1m26.4s",
-          "models_available": 17
+          "inference_test": "ok",
+          "sequential_test": "ok",
+          "models_available": 53
         }
       ]
     },
@@ -60,49 +20,46 @@
     },
     "tavily": {
       "status": "active",
-      "rate_limit_requests": null,
-      "rate_limit_remaining": null,
       "search_api": "working"
     },
     "litellm_config": {
-      "groq_keys": 5,
+      "mistral_keys": 1,
       "openai_key": false,
       "tavily_key": true,
-      "groq_models": [
-        "groq/llama-3.3-70b-versatile",
-        "groq/llama-3.1-70b-versatile",
-        "groq/llama-3.1-8b-instant"
+      "mistral_models": [
+        "mistral/mistral-small-latest"
       ],
       "config": {
-        "provider": "groq",
-        "api_keys_count": 5,
+        "provider": "mistral",
+        "api_keys_count": 1,
         "models": [
-          "groq/llama-3.3-70b-versatile",
-          "groq/llama-3.1-70b-versatile",
-          "groq/llama-3.3-70b-versatile",
-          "groq/llama-3.1-8b-instant"
+          "mistral/mistral-small-latest"
         ],
-        "current_model": "groq/llama-3.3-70b-versatile",
-        "current_api_key_index": 0
+        "current_model": "mistral/mistral-small-latest",
+        "current_api_key_index": 0,
+        "raw_model": "mistral-small-latest"
       },
       "rotation_info": {
-        "groq_keys_available": 5,
-        "groq_models": [
-          "groq/llama-3.3-70b-versatile",
-          "groq/llama-3.1-70b-versatile",
-          "groq/llama-3.1-8b-instant"
+        "mistral_keys_available": 1,
+        "mistral_models": [
+          "mistral/mistral-small-latest"
         ],
-        "groq_total_slots": 15,
-        "current_model": "groq/llama-3.3-70b-versatile",
+        "mistral_total_slots": 1,
+        "current_model": "mistral/mistral-small-latest",
         "current_api_key_index": 0,
-        "tavily_available": true
+        "tavily_available": true,
+        "groq_keys_available": 1,
+        "groq_models": [
+          "mistral/mistral-small-latest"
+        ],
+        "groq_total_slots": 1
       }
     },
     "database": {
       "status": "connected",
       "users": 6,
-      "organizations": 13,
-      "sessions": 44
+      "organizations": 19,
+      "sessions": 58
     }
   }
 }

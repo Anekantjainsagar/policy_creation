@@ -10,6 +10,7 @@ import time
 import random
 from datetime import datetime, timedelta
 from typing import List, Optional, Dict, Any
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from crewai import Agent, Task, Crew, Process
 
@@ -153,102 +154,31 @@ Return ONLY a valid JSON object (no markdown, no preamble):
   "procedure_id": "PROC-{framework[:6].upper()}-{proc_type[:3].upper()}-001",
   "procedure_type": "{proc_type}",
   "title": "{proc_meta['title']}",
-  "purpose": "Write 2-3 full paragraphs explaining what this procedure achieves for {org_name}, which {framework} obligations it satisfies, what risks it mitigates, and when it is activated. Be specific to the context of {org_description}.",
+  "purpose": "Write 2-3 full paragraphs explaining what this procedure achieves for {org_name}, which {framework} obligations it satisfies, what risks it mitigates, and when it is activated.",
   "scope": "Write 2 full paragraphs describing exactly which systems, personnel, data types, and business processes fall within the scope of this procedure at {org_name}. Include what is explicitly out of scope.",
   "frequency": "{proc_meta['frequency']}",
   "owner": "The specific role/title at {org_name} responsible for owning this procedure",
-  "escalation_path": "Describe the full escalation chain: who is first contacted, who they escalate to and under what conditions, executive escalation threshold, regulatory notification trigger and responsible person, and maximum time before each escalation level activates.",
+  "escalation_path": "Describe the full escalation chain: first contact, escalation conditions, executive threshold, regulatory notification trigger, and maximum time before each level activates.",
   "steps": [
     {{
       "step_number": 1,
       "title": "Detection and Initial Triage",
-      "description": "Detailed 3-4 sentence description of exactly what happens in this step, who does it, how they do it, and what decisions are made. Include specific system names, thresholds, or criteria relevant to {org_name}.",
+      "description": "Detailed 3-4 sentence description of exactly what happens, who does it, how, and what decisions are made. Include specific system names or thresholds relevant to {org_name}.",
       "responsible_role": "Specific job title",
-      "timeline": "Specific timeframe e.g. Within 15 minutes of alert",
+      "timeline": "Within 15 minutes of alert",
       "tools_required": ["Tool1", "Tool2"],
       "documentation": "Specific record or artifact that must be created"
     }},
     {{
       "step_number": 2,
       "title": "Severity Assessment and Classification",
-      "description": "Detailed description of how severity is assessed, what criteria are used, what the classification levels mean for response, and what documentation is created.",
+      "description": "Detailed 3-4 sentence description of severity assessment criteria, classification levels, response implications, and documentation created.",
       "responsible_role": "Specific job title",
       "timeline": "Within 30 minutes of detection",
       "tools_required": ["Tool1"],
       "documentation": "Incident severity classification record"
     }},
-    {{
-      "step_number": 3,
-      "title": "Stakeholder Notification",
-      "description": "Detailed description of who is notified, through what channels, with what information, and within what timeframes based on severity classification.",
-      "responsible_role": "Specific job title",
-      "timeline": "Within 1 hour of classification",
-      "tools_required": ["Email", "Incident Management System"],
-      "documentation": "Notification log with timestamps and recipients"
-    }},
-    {{
-      "step_number": 4,
-      "title": "Containment and Immediate Response",
-      "description": "Detailed description of containment actions taken, technical steps performed, who authorizes them, and how impact is limited.",
-      "responsible_role": "Specific job title",
-      "timeline": "Within 2 hours of classification",
-      "tools_required": ["Tool1", "Tool2"],
-      "documentation": "Containment actions log"
-    }},
-    {{
-      "step_number": 5,
-      "title": "Evidence Collection and Preservation",
-      "description": "Detailed description of what evidence is collected, how chain of custody is maintained, where evidence is stored, and how it supports the {framework} audit trail requirements.",
-      "responsible_role": "Specific job title",
-      "timeline": "Concurrent with containment",
-      "tools_required": ["Forensic tools", "Secure storage"],
-      "documentation": "Evidence inventory and chain of custody log"
-    }},
-    {{
-      "step_number": 6,
-      "title": "Investigation and Root Cause Analysis",
-      "description": "Detailed description of investigation methodology, tools used, what questions must be answered, how {framework} compliance impact is assessed, and who reviews findings.",
-      "responsible_role": "Specific job title",
-      "timeline": "Within 24-48 hours",
-      "tools_required": ["Tool1", "Tool2"],
-      "documentation": "Investigation report with root cause findings"
-    }},
-    {{
-      "step_number": 7,
-      "title": "Regulatory and Legal Assessment",
-      "description": "Detailed description of how the incident is assessed against {framework} notification requirements, legal counsel involvement, regulatory notification decision process, and documentation requirements.",
-      "responsible_role": "DPO / Legal Counsel",
-      "timeline": "Within 24 hours of confirmed incident",
-      "tools_required": ["Legal reference materials", "DPA register"],
-      "documentation": "Legal assessment memo and notification decision record"
-    }},
-    {{
-      "step_number": 8,
-      "title": "Remediation and Recovery",
-      "description": "Detailed description of remediation steps taken, how systems are restored, validation that vulnerabilities are addressed, and how recovery is verified before systems return to production.",
-      "responsible_role": "Specific job title",
-      "timeline": "Per severity: Critical within 4h, High within 24h, Medium within 72h",
-      "tools_required": ["Tool1", "Tool2"],
-      "documentation": "Remediation plan, change tickets, and recovery validation report"
-    }},
-    {{
-      "step_number": 9,
-      "title": "Communication and Reporting",
-      "description": "Detailed description of internal and external communications, how affected parties are notified, regulatory reporting format and submission, and management briefing process.",
-      "responsible_role": "Specific job title",
-      "timeline": "Per {framework} notification window requirements",
-      "tools_required": ["Email", "Regulatory portal", "Communication templates"],
-      "documentation": "All outbound communications and regulatory submission records"
-    }},
-    {{
-      "step_number": 10,
-      "title": "Post-Incident Review and Lessons Learned",
-      "description": "Detailed description of the post-incident review process, who participates, what is reviewed, how lessons learned are documented, how policy/procedure updates are triggered, and how findings are reported to leadership.",
-      "responsible_role": "CISO / Procedure Owner",
-      "timeline": "Within 5-10 business days of incident closure",
-      "tools_required": ["Meeting platform", "Incident management system"],
-      "documentation": "Post-incident review report, updated risk register, procedure improvement log"
-    }}
+    ... (continue in this format for steps 3 through 10, covering the full lifecycle of {proc_meta['title']})
   ]
 }}
 """,
@@ -327,38 +257,139 @@ def _parse_procedure(raw: str, framework: str, proc_type: str) -> Optional[Gener
         return None
 
     try:
-        steps = [
-            ProcedureStep(
-                step_number=s.get("step_number", i + 1),
-                title=s.get("title", f"Step {i + 1}"),
-                description=s.get("description", ""),
-                responsible_role=s.get("responsible_role", "CISO"),
-                timeline=s.get("timeline", ""),
-                tools_required=s.get("tools_required", []),
-                documentation=s.get("documentation", ""),
-            )
-            for i, s in enumerate(data.get("steps", []))
-        ]
+        raw_steps = data.get("steps", [])
+        steps = []
+        if isinstance(raw_steps, list):
+            for i, s in enumerate(raw_steps):
+                if isinstance(s, dict):
+                    step_num = s.get("step_number", i + 1)
+                    if not isinstance(step_num, int):
+                        try:
+                            step_num = int(step_num)
+                        except Exception:
+                            step_num = i + 1
+
+                    steps.append(ProcedureStep(
+                        step_number=step_num,
+                        title=str(s.get("title", f"Step {i + 1}")),
+                        description=str(s.get("description", "")),
+                        responsible_role=str(s.get("responsible_role", "CISO")),
+                        timeline=str(s.get("timeline", "")),
+                        tools_required=s.get("tools_required", []) if isinstance(s.get("tools_required"), list) else [],
+                        documentation=str(s.get("documentation", "")),
+                    ))
+                elif isinstance(s, str):
+                    parts = s.split(":", 1)
+                    title = parts[0].strip() if len(parts) > 1 else f"Step {i + 1}"
+                    desc = parts[1].strip() if len(parts) > 1 else s
+                    steps.append(ProcedureStep(
+                        step_number=i + 1,
+                        title=title,
+                        description=desc,
+                        responsible_role="CISO / Operations Lead",
+                        timeline="As scheduled",
+                        tools_required=[],
+                        documentation="Execution record",
+                    ))
 
         escalation_path = data.get("escalation_path", "")
         if isinstance(escalation_path, list):
             escalation_path = " → ".join(str(s) for s in escalation_path)
 
         return GeneratedProcedure(
-            procedure_id=data.get("procedure_id", f"PROC-{framework}-{proc_type.upper()[:4]}-001"),
+            procedure_id=str(data.get("procedure_id", f"PROC-{framework}-{proc_type.upper()[:4]}-001")),
             framework=framework,
             procedure_type=proc_type,
-            title=data.get("title", PROCEDURE_TYPES.get(proc_type, {}).get("title", "")),
-            purpose=data.get("purpose", ""),
-            scope=data.get("scope", ""),
+            title=str(data.get("title", PROCEDURE_TYPES.get(proc_type, {}).get("title", ""))),
+            purpose=str(data.get("purpose", "")),
+            scope=str(data.get("scope", "")),
             steps=steps,
-            frequency=data.get("frequency", PROCEDURE_TYPES.get(proc_type, {}).get("frequency", "")),
-            owner=data.get("owner", "CISO"),
-            escalation_path=escalation_path,
+            frequency=str(data.get("frequency", PROCEDURE_TYPES.get(proc_type, {}).get("frequency", ""))),
+            owner=str(data.get("owner", "CISO")),
+            escalation_path=str(escalation_path or ""),
         )
     except Exception as e:
         logger.error(f"Procedure build error: {e}")
         return None
+
+
+def _generate_single_procedure(
+    proc_type: str,
+    org_description: str,
+    org_name: str,
+    framework: str,
+    org_context: Optional[Dict[str, Any]] = None,
+    max_retries: int = 3,
+    stagger_index: int = 0,
+) -> GeneratedProcedure:
+    """Generate a single operational procedure with retries and staggered start."""
+    proc_meta = PROCEDURE_TYPES.get(proc_type, {"title": proc_type.replace("_", " ").title(), "frequency": "As required"})
+    logger.info(f"Generating {framework} {proc_type} procedure for {org_name}...")
+
+    # Stagger concurrent starts to avoid simultaneous rate-limit hits on shared API key
+    if stagger_index > 0:
+        stagger_delay = stagger_index * 3.0 + random.uniform(0, 1.5)
+        logger.info(f"Staggering {proc_type} start by {stagger_delay:.1f}s (index {stagger_index})")
+        time.sleep(stagger_delay)
+
+    for attempt in range(max_retries):
+        try:
+            agent = _build_procedure_agent(framework)
+            task = _build_procedure_task(
+                agent, org_description, org_name, framework,
+                proc_type, proc_meta, org_context
+            )
+            crew = Crew(
+                agents=[agent],
+                tasks=[task],
+                process=Process.sequential,
+                verbose=False,
+                tracing=False,
+            )
+            result = crew.kickoff()
+            raw_output = str(result)
+            logger.info(f"Raw LLM output length for {proc_type}: {len(raw_output)} chars")
+
+            if len(raw_output) < 500:
+                # Log snippet to diagnose rate-limit or error messages from model
+                logger.warning(f"Short output for {proc_type} (first 300 chars): {raw_output[:300]!r}")
+                is_rate_limited = any(kw in raw_output.lower() for kw in [
+                    "rate limit", "rate_limit", "429", "quota", "too many requests",
+                    "capacity", "overloaded", "try again"
+                ])
+                backoff = (10 + attempt * 15) if is_rate_limited else (2 ** attempt + random.uniform(0.5, 1.5))
+                raise ValueError(
+                    f"LLM output too short ({len(raw_output)} chars) — "
+                    f"{'rate-limited' if is_rate_limited else 'truncated/error'}, "
+                    f"backing off {backoff:.1f}s"
+                )
+
+            procedure = _parse_procedure(raw_output, framework, proc_type)
+
+            if procedure:
+                total_content = sum(len(s.description) for s in procedure.steps)
+                if len(procedure.steps) < 5 or total_content < 800:
+                    raise ValueError(
+                        f"Procedure content too thin: {len(procedure.steps)} steps, "
+                        f"{total_content} chars — model likely returned placeholder content"
+                    )
+                logger.info(f"✓ Generated {proc_type} procedure ({len(procedure.steps)} steps, {total_content} chars)")
+                return procedure
+            else:
+                raise ValueError("Failed to parse procedure JSON")
+
+        except Exception as e:
+            error_str = str(e)
+            logger.warning(f"Procedure {proc_type} attempt {attempt + 1} failed: {error_str}")
+
+            if attempt < max_retries - 1:
+                is_rate_limited = "rate-limited" in error_str
+                backoff = (10 + attempt * 15) if is_rate_limited else (2 ** attempt + random.uniform(0.5, 1.5))
+                logger.info(f"Waiting {backoff:.1f}s before retry {attempt + 2}...")
+                time.sleep(backoff)
+
+    logger.warning(f"Using fallback procedure template for {proc_type}")
+    return _create_fallback_procedure(framework, proc_type, org_name, proc_meta)
 
 
 def generate_procedures(
@@ -370,7 +401,7 @@ def generate_procedures(
     max_retries: int = 3,
 ) -> ProcedureGenerationResponse:
     """
-    Generate compliance procedures for an organization.
+    Generate compliance procedures for an organization in parallel.
 
     Args:
         org_description: Brief org description
@@ -390,71 +421,34 @@ def generate_procedures(
     if not valid_types:
         valid_types = ["incident_response", "data_breach", "access_review"]
 
-    generated_procedures = []
+    logger.info(f"🚀 Generating {len(valid_types)} {framework} procedures in parallel for {org_name}...")
 
-    for proc_type in valid_types:
-        proc_meta = PROCEDURE_TYPES[proc_type]
-        logger.info(f"Generating {framework} {proc_type} procedure for {org_name}...")
-        success = False
-
-        for attempt in range(max_retries):
+    results_map: Dict[str, GeneratedProcedure] = {}
+    with ThreadPoolExecutor(max_workers=min(len(valid_types), 4)) as pool:
+        future_to_type = {
+            pool.submit(
+                _generate_single_procedure,
+                pt,
+                org_description,
+                org_name,
+                framework,
+                org_context,
+                max_retries,
+                idx,                   # stagger_index: 0=immediate, 1=+3s, 2=+6s
+            ): pt
+            for idx, pt in enumerate(valid_types)
+        }
+        for future in as_completed(future_to_type):
+            pt = future_to_type[future]
             try:
-                # Fresh agent + LLM on every attempt to rotate key/model
-                agent = _build_procedure_agent(framework)
-                task = _build_procedure_task(
-                    agent, org_description, org_name, framework,
-                    proc_type, proc_meta, org_context
-                )
-                crew = Crew(
-                    agents=[agent],
-                    tasks=[task],
-                    process=Process.sequential,
-                    verbose=False,
-                    tracing=False,
-                )
-                logger.debug(f"Attempting procedure generation (attempt {attempt + 1}/{max_retries})")
-                result = crew.kickoff()
-                raw_output = str(result)
-                logger.info(f"Raw LLM output length for {proc_type}: {len(raw_output)} chars")
-                if len(raw_output) < 500:
-                    raise ValueError(f"LLM output too short ({len(raw_output)} chars) — likely rate-limited or truncated")
-                procedure = _parse_procedure(raw_output, framework, proc_type)
-
-                if procedure:
-                    # Quality gate: reject if steps are mostly empty or too few
-                    total_content = sum(len(s.description) for s in procedure.steps)
-                    if len(procedure.steps) < 5 or total_content < 800:
-                        raise ValueError(
-                            f"Procedure content too thin: {len(procedure.steps)} steps, "
-                            f"{total_content} chars — model likely returned placeholder content"
-                        )
-                    generated_procedures.append(procedure)
-                    logger.info(f"✓ Generated {proc_type} procedure ({len(procedure.steps)} steps, {total_content} chars)")
-                    success = True
-                    break
-                else:
-                    raise ValueError("Failed to parse procedure JSON")
-
+                results_map[pt] = future.result()
             except Exception as e:
-                error_str = str(e)
-                logger.warning(f"Procedure {proc_type} attempt {attempt + 1} failed: {error_str}")
-                
-                # Log more detail on API key errors
-                if "invalid_api_key" in error_str.lower() or "unauthorized" in error_str.lower():
-                    logger.warning(f"⚠ API authentication issue detected on attempt {attempt + 1}")
-                
-                if attempt < max_retries - 1:
-                    # Exponential backoff: 2s, 4s, 8s
-                    wait_time = 2 ** attempt + random.uniform(0, 1)
-                    logger.debug(f"Waiting {wait_time:.1f}s before retry...")
-                    time.sleep(wait_time)
+                logger.error(f"Unexpected error generating {pt}: {e}")
+                results_map[pt] = _create_fallback_procedure(
+                    framework, pt, org_name, PROCEDURE_TYPES[pt]
+                )
 
-        if not success:
-            generated_procedures.append(_create_fallback_procedure(
-                framework, proc_type, org_name, proc_meta
-            ))
-
-        time.sleep(random.uniform(1, 2))
+    generated_procedures = [results_map[pt] for pt in valid_types if pt in results_map]
 
     fw_meta = FRAMEWORKS[framework]
     summary = (

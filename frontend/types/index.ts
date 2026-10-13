@@ -193,9 +193,12 @@ export interface SessionDetail {
 // ─── System Status ────────────────────────────────────────────────────────────
 export interface SystemStatus {
   status: string;
-  groq_keys: number;
-  groq_models: string[];
-  groq_total_slots: number;
+  mistral_keys?: number;
+  mistral_models?: string[];
+  mistral_total_slots?: number;
+  groq_keys?: number;
+  groq_models?: string[];
+  groq_total_slots?: number;
   tavily_available: boolean;
   supported_frameworks: string[];
   version: string;

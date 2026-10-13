@@ -10,6 +10,13 @@ import atexit
 
 # ─── Configure logging BEFORE any imports ───────────────────────────────────
 
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 # Create console handler with detailed formatting
 log_format = '%(asctime)s | %(levelname)-8s | %(name)s | %(message)s'
 logging.basicConfig(
@@ -44,7 +51,7 @@ from sqlalchemy import desc
 from docx.shared import RGBColor
 
 from config.frameworks import FRAMEWORKS, get_all_frameworks
-from config.llm_config import get_llm_with_fallback
+from config.llm_config import get_llm_with_fallback, get_rotation_info, TAVILY_API_KEY
 from config.dependencies import (
     get_current_user,
     get_request_context,
@@ -66,7 +73,7 @@ from export.docx_builder import build_compliance_docx
 
 # ─── App Setup ────────────────────────────────────────────────────────────────
 
-executor = ThreadPoolExecutor(max_workers=4)
+executor = ThreadPoolExecutor(max_workers=10)
 
 # Global flag for graceful shutdown
 _is_shutting_down = False
@@ -318,13 +325,18 @@ async def shutdown(current_user: User = Depends(require_admin)):
 async def status():
     """Get comprehensive system status including shutdown state."""
     logger.debug("Status check requested")
+    rot_info = get_rotation_info()
     return SystemStatus(
         status="operational" if not _is_shutting_down else "shutting_down",
-        groq_keys=1,
-        groq_models=["llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
-        groq_total_slots=2,
-        tavily_available=True,
+        mistral_keys=rot_info.get("mistral_keys_available", 0),
+        mistral_models=rot_info.get("mistral_models", []),
+        mistral_total_slots=rot_info.get("mistral_total_slots", 0),
+        groq_keys=rot_info.get("groq_keys_available", 0),
+        groq_models=rot_info.get("groq_models", []),
+        groq_total_slots=rot_info.get("groq_total_slots", 0),
+        tavily_available=bool(TAVILY_API_KEY),
         supported_frameworks=list(FRAMEWORKS.keys()),
+        version="2.0.0",
     )
 
 # ─── Authentication Endpoints ─────────────────────────────────────────────────

@@ -96,10 +96,10 @@ export default function SettingsPage() {
             {status && (
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
-                  { label: 'Status',      value: status.status },
-                  { label: 'Groq Keys',   value: `${status.groq_keys} keys` },
-                  { label: 'Groq Slots',  value: `${status.groq_total_slots} slots` },
-                  { label: 'Tavily',      value: status.tavily_available ? 'Available' : 'Not configured' },
+                  { label: 'Status',         value: status.status },
+                  { label: 'Mistral Keys',   value: `${status.mistral_keys ?? 0} keys` },
+                  { label: 'Mistral Slots',  value: `${status.mistral_total_slots ?? 0} slots` },
+                  { label: 'Tavily',         value: status.tavily_available ? 'Available' : 'Not configured' },
                 ].map(({ label, value }) => (
                   <div key={label} className="bg-neutral-50 rounded-lg p-3 border border-neutral-200">
                     <p className="text-xs text-neutral-500">{label}</p>
@@ -109,11 +109,11 @@ export default function SettingsPage() {
               </div>
             )}
 
-            {status?.groq_models && (
+            {status?.mistral_models && (
               <div className="mt-3">
-                <p className="text-xs text-neutral-500 mb-2">Groq Models in rotation</p>
+                <p className="text-xs text-neutral-500 mb-2">Mistral Models configured</p>
                 <div className="flex flex-wrap gap-2">
-                  {status.groq_models.map((m) => (
+                  {status.mistral_models.map((m) => (
                     <span key={m} className="px-2.5 py-1 text-xs bg-neutral-100 text-neutral-700 rounded-full border border-neutral-200">{m}</span>
                   ))}
                 </div>
