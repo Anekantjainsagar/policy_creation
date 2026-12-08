@@ -50,7 +50,7 @@ Edit `.env.local` to configure:
 
 ```env
 # API Configuration
-NEXT_PUBLIC_API_URL=http://10.4.32.170:8001
+NEXT_PUBLIC_API_URL=http://10.4.32.170:8004
 NEXT_PUBLIC_API_TIMEOUT=30000
 
 # App Configuration
@@ -64,7 +64,7 @@ NEXT_PUBLIC_APP_VERSION=1.0.0
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3004](http://localhost:3004) in your browser.
 
 ### Build
 
@@ -81,7 +81,7 @@ npm run lint
 
 ## API Integration
 
-The frontend connects to the backend API at `http://10.4.32.170:8001`. Available endpoints:
+The frontend connects to the backend API at `http://10.4.32.170:8004`. Available endpoints:
 
 ### Organizations
 - `GET /organizations` - List all organizations

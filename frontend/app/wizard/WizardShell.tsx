@@ -132,7 +132,7 @@ const ChatThread: React.FC<{ phase: string }> = ({ phase }) => {
 const BackendStatus: React.FC = () => {
   const [status, setStatus] = React.useState<'checking' | 'online' | 'offline'>('checking');
   React.useEffect(() => {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8004';
     fetch(`${apiUrl}/health`, { signal: AbortSignal.timeout(3000) })
       .then(() => setStatus('online'))
       .catch(() => setStatus('offline'));

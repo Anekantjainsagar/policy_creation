@@ -1,10 +1,10 @@
 # 06 — API Reference
 
-Base URL: `http://<server-ip>:8001`
+Base URL: `http://<server-ip>:8004`
 
 All endpoints (except health/status) require `Authorization: Bearer <access_token>` header.
 
-Interactive docs (Swagger UI): `http://localhost:8001/docs`
+Interactive docs (Swagger UI): `http://localhost:8004/docs`
 
 ---
 

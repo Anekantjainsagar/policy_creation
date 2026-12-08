@@ -13,7 +13,7 @@
 | [02-setup.md](./02-setup.md) | Local dev setup — backend, frontend, env vars, first run |
 | [03-backend.md](./03-backend.md) | Backend deep dive — FastAPI routes, agents, DB, auth |
 | [04-frontend.md](./04-frontend.md) | Frontend deep dive — Next.js pages, stores, API clients |
-| [05-database.md](./05-database.md) | Database schema, migrations, SQLite → Postgres guide |
+| [05-database.md](./05-database.md) | Database schema, migrations, SQLite setup |
 | [06-api-reference.md](./06-api-reference.md) | All REST API endpoints with request/response shapes |
 | [07-ai-agents.md](./07-ai-agents.md) | CrewAI agents — how they work, prompts, retry/fallback logic |
 | [08-frameworks.md](./08-frameworks.md) | All 10 supported compliance frameworks |
@@ -28,11 +28,11 @@
 # Backend
 cd d:\policy_creation\backend
 venv\Scripts\activate
-python main.py        # starts on port 8001
+python main.py        # starts on port 8004
 
 # Frontend (separate terminal)
 cd d:\policy_creation\frontend
-npm run dev           # starts on port 3000
+npm run dev           # starts on port 3004
 ```
 
 Default credentials (dev only):

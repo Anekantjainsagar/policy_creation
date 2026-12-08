@@ -2,12 +2,13 @@
 
 ## Prerequisites
 
-| Tool | Version | Notes |
-|------|---------|-------|
-| Python | 3.10+ | 3.14 tested |
-| Node.js | 18+ | 20 recommended |
-| npm | 9+ | comes with Node |
-| Git | any | — |
+| Tool    | Version | Notes                                                                                         |
+| ------- | ------- | --------------------------------------------------------------------------------------------- |
+| Python  | 3.10+   | 3.14 tested                                                                                   |
+| uv      | latest  | Recommended fast Python package/venv manager (`irm https://astral.sh/uv/install.ps1 \| iex`) |
+| Node.js | 18+     | 20 recommended                                                                                |
+| npm     | 9+      | comes with Node                                                                               |
+| Git     | any     | —                                                                                            |
 
 ---
 
@@ -15,19 +16,43 @@
 
 ### 1. Create & activate virtual environment
 
+**Using `uv` (Recommended — much faster):**
+
+```powershell
+cd d:\policy_creation\backend
+uv venv venv
+venv\Scripts\activate
+```
+
+<details>
+<summary>Alternative: using standard Python venv</summary>
+
 ```powershell
 cd d:\policy_creation\backend
 python -m venv venv
 venv\Scripts\activate
 ```
 
+</details>
+
 ### 2. Install dependencies
+
+**Using `uv`:**
+
+```powershell
+uv pip install -r requirements.txt
+```
+
+<details>
+<summary>Alternative: using standard pip</summary>
 
 ```powershell
 pip install -r requirements.txt
 ```
 
-> **Note:** `crewai[litellm]` installs LiteLLM which proxies requests to Mistral.
+</details>
+
+> **Note:** `crewai[litellm]` installs LiteLLM which proxies requests to Mistral. If `uv` is not installed yet, install it with `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"` (Windows) or `curl -LsSf https://astral.sh/uv/install.sh | sh` (macOS/Linux).
 
 ### 3. Configure environment variables
 
@@ -70,10 +95,10 @@ OTEL_SDK_DISABLED=true
 python main.py
 
 # Option B — uvicorn without reload (prevents mid-task restarts)
-venv\Scripts\uvicorn main:app --host 0.0.0.0 --port 8001
+venv\Scripts\uvicorn main:app --host 0.0.0.0 --port 8004
 
 # Option C — uvicorn WITH reload (use only when editing code, NOT during LLM tasks)
-venv\Scripts\uvicorn main:app --host 0.0.0.0 --port 8001 --reload
+venv\Scripts\uvicorn main:app --host 0.0.0.0 --port 8004 --reload
 ```
 
 > ⚠️ **Never run with `--reload` while generation tasks are in-flight.** Watchfiles restarts the process and kills running LLM calls.
@@ -81,9 +106,9 @@ venv\Scripts\uvicorn main:app --host 0.0.0.0 --port 8001 --reload
 ### 5. Verify backend is running
 
 ```
-GET http://localhost:8001/health    → {"status": "healthy"}
-GET http://localhost:8001/status    → LLM key count, frameworks, etc.
-GET http://localhost:8001/docs      → Swagger UI (all endpoints)
+GET http://localhost:8004/health    → {"status": "healthy"}
+GET http://localhost:8004/status    → LLM key count, frameworks, etc.
+GET http://localhost:8004/docs      → Swagger UI (all endpoints)
 ```
 
 ---
@@ -102,7 +127,7 @@ npm install
 Edit `frontend/.env`:
 
 ```env
-NEXT_PUBLIC_API_URL=http://10.4.32.170:8001
+NEXT_PUBLIC_API_URL=http://10.4.32.170:8004
 NEXT_PUBLIC_API_TIMEOUT=300000
 ```
 
@@ -112,7 +137,7 @@ NEXT_PUBLIC_API_TIMEOUT=300000
 
 ```powershell
 # Development
-npm run dev          # starts on http://0.0.0.0:3000
+npm run dev          # starts on http://0.0.0.0:3004
 
 # Production build
 npm run build
@@ -125,10 +150,10 @@ npm run start
 
 These are created automatically on first backend startup:
 
-| Role | Email | Password |
-|------|-------|---------|
-| Demo (Compliance Officer) | `demo@example.com` | `Demo1234!` |
-| Admin | `admin@complianceiq.com` | `Admin1234!` |
+| Role                      | Email                      | Password       |
+| ------------------------- | -------------------------- | -------------- |
+| Demo (Compliance Officer) | `demo@example.com`       | `Demo1234!`  |
+| Admin                     | `admin@complianceiq.com` | `Admin1234!` |
 
 > Change these passwords immediately in a production deployment.
 
@@ -136,10 +161,10 @@ These are created automatically on first backend startup:
 
 ## API Keys You Need
 
-| Key | Where to get | Required? |
-|-----|-------------|---------|
-| `MISTRAL_API_KEY` | https://console.mistral.ai/ | **Yes** |
-| `TAVILY_API_KEY` | https://tavily.com/ | Recommended (enables website research during profiling) |
+| Key                 | Where to get                | Required?                                               |
+| ------------------- | --------------------------- | ------------------------------------------------------- |
+| `MISTRAL_API_KEY` | https://console.mistral.ai/ | **Yes**                                           |
+| `TAVILY_API_KEY`  | https://tavily.com/         | Recommended (enables website research during profiling) |
 
 ---
 
@@ -159,8 +184,9 @@ Keys are rotated round-robin across parallel calls. The stagger mechanism (3s de
 
 ## First Run Checklist
 
+- [ ] `uv` installed (or Python `venv` / `pip`)
 - [ ] `venv` created and activated
-- [ ] `pip install -r requirements.txt` succeeded
+- [ ] `uv pip install -r requirements.txt` (or `pip install -r requirements.txt`) succeeded
 - [ ] `.env` has real `MISTRAL_API_KEY`
 - [ ] Backend starts and `/health` returns 200
 - [ ] Frontend `.env` has correct `NEXT_PUBLIC_API_URL`
@@ -168,4 +194,3 @@ Keys are rotated round-robin across parallel calls. The stagger mechanism (3s de
 - [ ] Frontend starts and login page loads
 - [ ] Login works with `demo@example.com` / `Demo1234!`
 - [ ] Org profiling completes (tests Tavily + Mistral)
-

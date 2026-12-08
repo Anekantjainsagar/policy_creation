@@ -35,18 +35,18 @@ A user describes their organization, picks their relevant frameworks, answers a 
 ```
 ┌─────────────────────────────────────┐
 │           FRONTEND (Next.js 16)     │
-│  Browser → localhost:3000           │
+│  Browser → localhost:3004           │
 │  - Wizard (6 steps)                 │
 │  - History dashboard                │
 │  - Admin panel                      │
 │  - Zustand state management         │
-│  - Axios API client (→ :8001)       │
+│  - Axios API client (→ :8004)       │
 └────────────────┬────────────────────┘
                  │ HTTP/REST (JSON)
                  ▼
 ┌─────────────────────────────────────┐
 │           BACKEND (FastAPI)         │
-│  Python 3.x → localhost:8001        │
+│  Python 3.x → localhost:8004        │
 │  - JWT auth (bcrypt + PyJWT)        │
 │  - SQLite database (compliance.db)  │
 │  - ThreadPoolExecutor (10 workers)  │

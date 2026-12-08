@@ -1,7 +1,7 @@
 """
 Database engine + session factory.
-Uses SQLite by default (compliance.db in project root).
-Swap DATABASE_URL in .env for Postgres/MySQL in production.
+Uses SQLite by default (compliance.db in backend root).
+Configurable via DATABASE_URL in .env.
 """
 
 import os

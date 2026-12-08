@@ -2,12 +2,7 @@
 
 ## Database Engine
 
-**SQLite** (file: `backend/compliance.db`) for development. SQLAlchemy 2.x ORM.
-
-For production, swap to PostgreSQL by setting `DATABASE_URL` in `.env`:
-```env
-DATABASE_URL="postgresql://user:password@localhost/compliance_db"
-```
+**SQLite** (file: `backend/compliance.db`) via SQLAlchemy 2.x ORM (with `PRAGMA foreign_keys = ON`).
 
 ---
 
@@ -155,18 +150,6 @@ Migrations run automatically at startup in `main.py:_run_pending_migrations()`. 
 To add a new migration, add an `if result == 0: db.execute(text("ALTER TABLE..."))` block in `_run_pending_migrations()`.
 
 > **Note:** For production, replace inline migrations with [Alembic](https://alembic.sqlalchemy.org/).
-
----
-
-## Switching to PostgreSQL
-
-1. Install psycopg2: `pip install psycopg2-binary`
-2. Add to `.env`:
-   ```env
-   DATABASE_URL="postgresql://user:password@localhost/compliance_db"
-   ```
-3. Update `db/database.py` to read `DATABASE_URL` from env (currently hardcoded to SQLite).
-4. Run `init_db()` to create tables.
 
 ---
 

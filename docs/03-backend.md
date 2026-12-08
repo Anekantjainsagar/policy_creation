@@ -21,7 +21,7 @@ python main.py
        ├─ Creates demo user  → demo@example.com / Demo1234!
        ├─ Creates admin user → admin@complianceiq.com / Admin1234!
        └─ Logs available frameworks
-  └─ uvicorn starts serving on :8001
+  └─ uvicorn starts serving on :8004
 ```
 
 ### Thread Pool

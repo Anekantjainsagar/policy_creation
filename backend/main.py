@@ -2200,7 +2200,7 @@ if __name__ == "__main__":
     logger.info("")
     logger.info("🚀 Starting FastAPI server...")
     host = os.getenv("API_HOST", "0.0.0.0")
-    port = int(os.getenv("API_PORT", "8001"))
+    port = int(os.getenv("API_PORT", "8004"))
     logger.info(f"📍 API docs: http://localhost:{port}/docs (or replace localhost with your server IP)")
     logger.info(f"📊 Health check: http://localhost:{port}/health")
     logger.info("")

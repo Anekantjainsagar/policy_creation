@@ -151,10 +151,10 @@ Conversational personalization UI — chat bubble interface, sends messages to `
 
 | Variable | Example | Purpose |
 |----------|---------|---------|
-| `NEXT_PUBLIC_API_URL` | `http://10.4.32.170:8001` | Backend base URL |
+| `NEXT_PUBLIC_API_URL` | `http://10.4.32.170:8004` | Backend base URL |
 | `NEXT_PUBLIC_API_TIMEOUT` | `300000` | Axios timeout in ms (5 min) |
 
-> Use `http://localhost:8001` if frontend and backend are on the same machine.
+> Use `http://localhost:8004` if frontend and backend are on the same machine.
 
 ---
 
@@ -165,5 +165,5 @@ npm run build     # compiles to .next/
 npm run start     # serves from compiled output
 ```
 
-For production, put Nginx in front of Next.js (port 3000) and FastAPI (port 8001).
+For production, put Nginx in front of Next.js (port 3004) and FastAPI (port 8004).
 

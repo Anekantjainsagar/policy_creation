@@ -21,7 +21,7 @@
 
 **Workaround:** Run without reload:
 ```powershell
-venv\Scripts\uvicorn main:app --host 0.0.0.0 --port 8001
+venv\Scripts\uvicorn main:app --host 0.0.0.0 --port 8004
 ```
 Or just use `python main.py` and don't edit files during active generation.
 
@@ -31,7 +31,7 @@ Or just use `python main.py` and don't edit files during active generation.
 
 **Problem:** SQLite does not support concurrent writes. If multiple users generate policies simultaneously, writes to `compliance.db` may fail or serialize.
 
-**Fix:** Switch to PostgreSQL for multi-user production use (see [05-database.md](./05-database.md)).
+**Workaround:** Enable SQLite WAL mode (`PRAGMA journal_mode=WAL`) and keep Uvicorn at `--workers 1` (relying on async + `ThreadPoolExecutor` within a single process) to minimize write lock contention.
 
 ---
 
